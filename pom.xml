@@ -73,7 +73,7 @@
              version (2.4.0 vs 2.4.20). Pinned in <dependencyManagement> so the choice is
              ours rather than Maven's nearest-wins. Likewise JNA: pty4j currently asks for the
              same 5.19.1, but the pin stays so a pty4j bump cannot move it unnoticed. -->
-        <kotlin.version>2.4.21</kotlin.version>
+        <kotlin.version>2.5.0</kotlin.version>
         <jna.version>5.19.1</jna.version>
         <slf4j.version>2.0.20</slf4j.version>
 
