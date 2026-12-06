@@ -137,7 +137,7 @@ Deliberately after 1.0, so that 1.0 is about trust and not about features. Each 
 
 - Key bindings of more than one chord.
 - Images (sixel, kitty, iTerm2) and font ligatures.
-- The GraalVM native image ([spike of 2026-11-06](spike-staticfx-2026-11-06.md)): worth having,
+- The GraalVM native image (the spike of 2026-11-06, branch `spike/staticfx`): worth having,
   first as an extra Linux artifact; not a 1.0 gate.
 - Flatpak/Snap, Windows arm64 (unless 0.19 decides otherwise).
 
