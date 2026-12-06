@@ -151,6 +151,14 @@ jobs:
           sudo apt-get install -y -qq fakeroot rpm binutils xvfb desktop-file-utils cpio appstream \
             debsig-verify
 
+      # jpackage builds an MSI through WiX. The same pinned version as release.yml's.
+      - name: Installer prerequisites (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          choco install wixtoolset --version 3.14.1.20250415 --no-progress -y
+          echo "C:\\Program Files (x86)\\WiX Toolset v3.14\\bin" >> "$GITHUB_PATH"
+
       - name: Package
         shell: bash
         env:
@@ -159,9 +167,10 @@ jobs:
           TERMINA_REQUIRE_AOT: '1'
         run: |
           set -euo pipefail
-          # Linux builds the installers too, because that is where their contents get checked. The
-          # other platforms only need to prove the app image builds.
-          if [ "${{ matrix.os }}" = "ubuntu-latest" ]; then
+          # Linux and Windows build the installers too, because that is where their contents get
+          # checked: 0.17.0's MSI was the first anything had looked inside, on release day. macOS
+          # only needs to prove the app image builds; its dmg is checked when the release signs it.
+          if [ "${{ matrix.os }}" != "macos-latest" ]; then
             ./mvnw -B --no-transfer-progress clean -Pdist -DskipTests -Dskip.installers=false package
           else
             ./mvnw -B --no-transfer-progress clean -Pdist -DskipTests package
