@@ -130,6 +130,7 @@ touching its area.
 - Asking for a row above the scrollback is an ERROR line, not an exception.
 - Hiding the tab strip needs min, pref *and* max height at zero.
 - jlink silently omits ServiceLoader-only modules.
+- An extra launcher's "no shortcut" does not survive `--app-image`.
 - pty4j's natives survive packaging by accident.
 - `wsl.exe --list --quiet` writes UTF-16LE.
 - A `StackPane` resizes a child up to its *maximum*, and an `HBox` reports an unbounded one.

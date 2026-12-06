@@ -7,6 +7,13 @@ moves for anything user-visible. Each entry opens with a bold one-line summary.
 
 ## [Unreleased]
 
+### Fixed
+
+- **The Windows installer no longer puts `termina-cli` on the desktop and in the Start menu.** The
+  console launcher is for typing `termina-cli --version` or `--report` in a terminal, and a click on
+  it opened a second window behind a console. Only Termina gets a shortcut now; installing over
+  0.17.0 takes the extra two away.
+
 ## [0.17.0] - 2026-11-26
 
 Termina's other windows open centred on the window you opened them from, and one click on a menu
