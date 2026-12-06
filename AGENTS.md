@@ -119,6 +119,7 @@ touching its area.
 - Closing asks; shutting down does not.
 - Tab disposal is driven off the tab list, not the close button.
 - The macOS system menu bar still occupies layout.
+- Glass puts a separator at the end of a macOS menu, wherever it is asked to put one.
 - One `CustomMenuItem` costs the whole screen menu bar.
 - A `CustomMenuItem` runs only from a click on its content, not on its row.
 - JediTerm's text-scanning hyperlink layer is deliberately unused; its OSC 8 path is used.

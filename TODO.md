@@ -41,13 +41,6 @@ What it did not reach:
 - [ ] **The Doctor and the menus' reasons on a real Linux desktop.** Seen in headless captures and
   tests only.
 
-## Found by hand
-
-- [ ] **macOS 27: Settings is in the wrong place in the application menu.** It sits between Hide
-  and Hide Others, and neither separator `MacAppMenu` inserts under About and Settings appears;
-  the separator inserts seem to make no native item, so the index Settings goes in at is one too
-  far. Seen 2026-12-06.
-
 ## Terminal
 
 - [ ] Key bindings of more than one chord.

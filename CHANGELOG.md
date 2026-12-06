@@ -9,6 +9,8 @@ moves for anything user-visible. Each entry opens with a bold one-line summary.
 
 ### Fixed
 
+- **On macOS, Settings is right under About in the Termina menu**, each with a line under it, as
+  in every Mac app. It had landed between Hide and Hide Others, with no lines.
 - **A new tab or split from PowerShell opens where PowerShell is.** PowerShell's `cd` moves only
   the session, not the process, so Termina kept seeing the folder PowerShell started in, and a tab
   opened from `C:\Users\you\src` after `cd src` came up in `C:\Users\you`. Termina now gives an
