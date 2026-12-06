@@ -6,7 +6,9 @@ import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Supplier;
 
+import com.termina.pty.ProcessCwd.Witness;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -103,22 +105,52 @@ class WindowsCwdTest {
     }
 
     @Test
-    void aShellsOwnReportFillsInOnlyWhereTheOsHasNoAnswer() {
-        // OS-04 (Pauta 6.0.1): no OS in the rule. A WSL tab, whose process is the launcher, and a
-        // tab the OS has not answered for, take the report; any other tab keeps the OS's answer.
-        assertTrue(ProcessCwd.reportFillsIn(false, false), "the launcher's tab");
-        assertTrue(ProcessCwd.reportFillsIn(false, true));
-        assertTrue(ProcessCwd.reportFillsIn(true, false), "the OS has said nothing yet");
-        assertFalse(ProcessCwd.reportFillsIn(true, true), "the OS has answered");
+    void aShellsOwnReportFillsInWhereTheOsIsNotTheWitnessOrHasNoAnswer() {
+        // OS-04 (Pauta 6.0.1): no OS in the rule. A WSL tab, whose process is the launcher, a
+        // PowerShell tab, whose cd does not move its process, and a tab the OS has not answered for,
+        // take the report; any other tab keeps the OS's answer.
+        assertTrue(ProcessCwd.reportFillsIn(Witness.SHELL, false), "the launcher's tab");
+        assertTrue(ProcessCwd.reportFillsIn(Witness.SHELL, true));
+        assertTrue(ProcessCwd.reportFillsIn(Witness.SHELL_FIRST, true), "PowerShell, after the OS answered");
+        assertTrue(ProcessCwd.reportFillsIn(Witness.OS, false), "the OS has said nothing yet");
+        assertFalse(ProcessCwd.reportFillsIn(Witness.OS, true), "the OS has answered");
     }
 
     @Test
-    void wslsLaunchersAreNotTheShell() {
-        assertFalse(ProcessCwd.osKnowsDirectoryOf("wsl.exe"));
-        assertFalse(ProcessCwd.osKnowsDirectoryOf("C:\\Windows\\System32\\wsl.exe"));
-        assertFalse(ProcessCwd.osKnowsDirectoryOf("C:\\Windows\\System32\\bash.exe"));
-        assertTrue(ProcessCwd.osKnowsDirectoryOf("pwsh.exe"));
-        assertTrue(ProcessCwd.osKnowsDirectoryOf("/bin/bash"));
-        assertTrue(ProcessCwd.osKnowsDirectoryOf(""));
+    void theOsAnswerCountsUntilAShellThatGoesFirstHasReported() {
+        assertTrue(ProcessCwd.osAnswerCounts(Witness.OS, true), "a report never displaces the OS");
+        assertTrue(ProcessCwd.osAnswerCounts(Witness.SHELL_FIRST, false), "PowerShell before its first prompt");
+        assertFalse(ProcessCwd.osAnswerCounts(Witness.SHELL_FIRST, true), "and not after it");
+        assertFalse(ProcessCwd.osAnswerCounts(Witness.SHELL, false), "never for the launcher");
+    }
+
+    @Test
+    void aNewTabInheritsFromWhoeverIsTheWitness() {
+        Supplier<Optional<String>> os = () -> Optional.of("C:\\Users\\me");
+        Supplier<Optional<String>> silent = Optional::empty;
+        assertEquals("C:\\Users\\me", ProcessCwd.inheritedDirectory(Witness.OS, "C:\\elsewhere", os));
+        assertEquals("C:\\elsewhere", ProcessCwd.inheritedDirectory(Witness.OS, "C:\\elsewhere", silent));
+        // The case this exists for: PowerShell has cd'd to C:\Users, the OS still says the home.
+        assertEquals("C:\\Users", ProcessCwd.inheritedDirectory(Witness.SHELL_FIRST, "C:\\Users", os));
+        assertEquals("C:\\Users\\me", ProcessCwd.inheritedDirectory(Witness.SHELL_FIRST, "", os), "no report yet");
+        assertEquals("", ProcessCwd.inheritedDirectory(Witness.SHELL_FIRST, "", silent));
+        assertEquals("/home/me/src", ProcessCwd.inheritedDirectory(Witness.SHELL, "/home/me/src", os));
+        assertEquals("", ProcessCwd.inheritedDirectory(Witness.SHELL, "", os), "the launcher's own is never it");
+    }
+
+    @Test
+    void eachProgramHasItsWitness() {
+        assertEquals(Witness.SHELL, ProcessCwd.witnessFor("wsl.exe"));
+        assertEquals(Witness.SHELL, ProcessCwd.witnessFor("C:\\Windows\\System32\\wsl.exe"));
+        assertEquals(Witness.SHELL, ProcessCwd.witnessFor("C:\\Windows\\System32\\bash.exe"));
+        assertEquals(Witness.SHELL_FIRST, ProcessCwd.witnessFor("pwsh.exe"));
+        assertEquals(Witness.SHELL_FIRST, ProcessCwd.witnessFor("C:\\Program Files\\PowerShell\\7\\pwsh.exe"));
+        assertEquals(
+                Witness.SHELL_FIRST,
+                ProcessCwd.witnessFor("C:\\WINDOWS\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"));
+        assertEquals(Witness.SHELL_FIRST, ProcessCwd.witnessFor("/usr/local/bin/pwsh"), "on every OS");
+        assertEquals(Witness.OS, ProcessCwd.witnessFor("C:\\WINDOWS\\system32\\cmd.exe"));
+        assertEquals(Witness.OS, ProcessCwd.witnessFor("/bin/bash"));
+        assertEquals(Witness.OS, ProcessCwd.witnessFor(""));
     }
 }

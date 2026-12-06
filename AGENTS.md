@@ -110,6 +110,7 @@ touching its area.
 - Nothing in the chrome may be focus-traversable.
 - Driving input in a capture run mostly goes *around* focus.
 - The shell will not tell you where it is, and often will not tell you anything.
+- PowerShell's `cd` does not move its process.
 - The deb and rpm bundlers throw your icon away.
 - The deb's dependencies are the build host's package names for whatever is in the image.
 - GNOME Software has two pages for a package, and only one reads the listing.

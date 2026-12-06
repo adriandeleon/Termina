@@ -9,6 +9,12 @@ moves for anything user-visible. Each entry opens with a bold one-line summary.
 
 ### Fixed
 
+- **A new tab or split from PowerShell opens where PowerShell is.** PowerShell's `cd` moves only
+  the session, not the process, so Termina kept seeing the folder PowerShell started in, and a tab
+  opened from `C:\Users\you\src` after `cd src` came up in `C:\Users\you`. Termina now gives an
+  interactive PowerShell — Windows PowerShell or PowerShell 7, on any system — a prompt that
+  reports its location, wrapped around the prompt your profile sets, and takes PowerShell's word for
+  where it is. A PowerShell started to run a command or a script is left as it was.
 - **The Windows installer no longer puts `termina-cli` on the desktop and in the Start menu.** The
   console launcher is for typing `termina-cli --version` or `--report` in a terminal, and a click on
   it opened a second window behind a console. Only Termina gets a shortcut now; installing over

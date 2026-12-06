@@ -28,7 +28,7 @@
         <pauta.version>6.2.0</pauta.version>
 
         <javafx.version>27.0.1.1</javafx.version>
-        <spotless.version>3.11.0</spotless.version>
+        <spotless.version>3.12.0</spotless.version>
         <palantir.version>2.102.0</palantir.version>
         <jacoco.version>0.8.16</jacoco.version>
         <javafx.plugin.version>0.0.8</javafx.plugin.version>
@@ -73,7 +73,7 @@
              version (2.4.0 vs 2.4.20). Pinned in <dependencyManagement> so the choice is
              ours rather than Maven's nearest-wins. Likewise JNA: pty4j currently asks for the
              same 5.19.1, but the pin stays so a pty4j bump cannot move it unnoticed. -->
-        <kotlin.version>2.4.21</kotlin.version>
+        <kotlin.version>2.5.0</kotlin.version>
         <jna.version>5.19.1</jna.version>
         <slf4j.version>2.0.20</slf4j.version>
 
@@ -91,7 +91,7 @@
              @NullMarked package of the main compile and fails the build on a null it cannot prove safe.
              JSpecify supplies the annotations. Error Prone reaches into javac, hence .mvn/jvm.config. -->
         <jspecify.version>1.0.1</jspecify.version>
-        <errorprone.version>2.52.0</errorprone.version>
+        <errorprone.version>2.53.0</errorprone.version>
         <nullaway.version>0.14.4</nullaway.version>
 
         <!-- dist profile only -->
@@ -1014,7 +1014,7 @@
                             <plugin>
                 <groupId>org.codehaus.mojo</groupId>
                 <artifactId>exec-maven-plugin</artifactId>
-                <version>3.7.0</version>
+                <version>3.8.0</version>
                 <executions>
                     <execution>
                         <!--
@@ -1154,7 +1154,7 @@
                     <plugin>
                         <groupId>org.codehaus.mojo</groupId>
                         <artifactId>exec-maven-plugin</artifactId>
-                        <version>3.7.0</version>
+                        <version>3.8.0</version>
                         <executions>
                             <execution>
                                 <id>git-commit</id>
