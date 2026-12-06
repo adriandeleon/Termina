@@ -39,34 +39,90 @@ public final class ProcessCwd {
     }
 
     /**
-     * Whether a directory the shell reports (OSC 7, or ConEmu's OSC 9;9) is the tab's directory.
-     * The same on every OS (OS-04, Pauta 6.0.1): the OS is the better witness wherever it has an
-     * answer, since a prompt cannot get it wrong and a shell inside {@code ssh} reports the other
-     * machine's directories; a report fills in where the OS has none. That is a tab whose process
-     * is not the shell ({@link #osKnowsDirectoryOf}: WSL's launcher, whose own directory says
-     * nothing about the Linux shell inside it), and a tab the OS has not answered for.
-     *
-     * @param osKnows whether the OS's answer for the tab's process means anything
-     * @param osAnswered whether the OS has given one for this tab
+     * Who says where a tab's shell is: the OS, the shell's own report (OSC 7, or ConEmu's OSC 9;9),
+     * or the report with the OS behind it. The same on every OS (OS-04, Pauta 6.0.1).
      */
-    public static boolean reportFillsIn(boolean osKnows, boolean osAnswered) {
-        return !osKnows || !osAnswered;
+    public enum Witness {
+        /**
+         * The OS, wherever it has an answer: a prompt cannot get it wrong, and a shell inside
+         * {@code ssh} reports the other machine's directories. A report fills in only until the OS
+         * has answered. Every shell whose {@code cd} moves its own process.
+         */
+        OS,
+        /**
+         * The shell's report, and the OS until there is one. PowerShell's {@code cd} moves the
+         * session's location and never the process's, so the OS goes on naming the directory it
+         * started in. That is right until the first {@code cd} and wrong after it, and the prompt
+         * Termina gives PowerShell ({@link PowerShellPrompt}) reports on every prompt.
+         */
+        SHELL_FIRST,
+        /**
+         * The shell's report or nothing. WSL's launchers: the process is a Windows one standing in
+         * for a Linux shell, and its directory is wherever it was started, however far the shell
+         * inside has moved.
+         */
+        SHELL
     }
 
     /**
-     * Whether the OS's answer for the process a command starts means anything. Not for WSL's
-     * launchers: the process is a Windows one standing in for a Linux shell, and its directory is
-     * wherever it was started, however far the shell inside has moved. Such a tab learns its
-     * directory from the shell's own report or not at all.
+     * Whether a directory the shell reports is the tab's directory.
+     *
+     * @param witness who says, for the tab's program ({@link #witnessFor})
+     * @param osAnswered whether the OS has given an answer for this tab
+     */
+    public static boolean reportFillsIn(Witness witness, boolean osAnswered) {
+        return witness != Witness.OS || !osAnswered;
+    }
+
+    /**
+     * Whether the OS's answer, arriving now, is the tab's directory.
+     *
+     * @param witness who says, for the tab's program
+     * @param shellReported whether the shell has reported a directory for this tab
+     */
+    public static boolean osAnswerCounts(Witness witness, boolean shellReported) {
+        return switch (witness) {
+            case OS -> true;
+            case SHELL_FIRST -> !shellReported;
+            case SHELL -> false;
+        };
+    }
+
+    /**
+     * Where a new tab that inherits from this one starts.
+     *
+     * @param witness who says, for the tab's program
+     * @param known the directory the tab shows: the OS's answer or the shell's report, blank if none
+     * @param os asks the OS, now
+     */
+    public static String inheritedDirectory(
+            Witness witness, String known, java.util.function.Supplier<Optional<String>> os) {
+        return switch (witness) {
+            case OS -> os.get().orElse(known);
+            case SHELL_FIRST -> known.isBlank() ? os.get().orElse("") : known;
+            case SHELL -> known;
+        };
+    }
+
+    /**
+     * Who says where the program a tab starts is.
      *
      * @param executable the program the tab started — a path or a bare name
      */
-    public static boolean osKnowsDirectoryOf(String executable) {
-        if (executable == null || executable.isBlank()) return true;
+    public static Witness witnessFor(String executable) {
+        if (executable == null || executable.isBlank()) return Witness.OS;
+        String name = fileName(executable);
+        if (name.equals("wsl.exe") || name.equals("wsl") || name.equals("wslhost.exe") || name.equals("bash.exe")) {
+            return Witness.SHELL;
+        }
+        return PowerShellPrompt.isPowerShell(executable) ? Witness.SHELL_FIRST : Witness.OS;
+    }
+
+    /** The last element of a Windows or POSIX path, lower-cased. */
+    static String fileName(String executable) {
         String name = executable.strip();
         int slash = Math.max(name.lastIndexOf('/'), name.lastIndexOf('\\'));
-        name = name.substring(slash + 1).toLowerCase(Locale.ROOT);
-        return !(name.equals("wsl.exe") || name.equals("wsl") || name.equals("wslhost.exe") || name.equals("bash.exe"));
+        return name.substring(slash + 1).toLowerCase(Locale.ROOT);
     }
 
     /**

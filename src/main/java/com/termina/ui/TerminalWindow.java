@@ -1002,20 +1002,19 @@ public final class TerminalWindow {
         if (terminal == null || !terminal.isStarted()) return null;
         String known = terminal.getDisplay().getCwd();
         long pid = terminal.getSession().pid();
-        boolean osKnows = terminal.osKnowsDirectory();
-        return () -> directoryOf(pid, known, osKnows);
+        com.termina.pty.ProcessCwd.Witness witness = terminal.directoryWitness();
+        return () -> directoryOf(pid, known, witness);
     }
 
     /**
-     * The directory of the shell {@code pid}, on the worker that starts the new one: the OS, asked
-     * now, on every OS alike (OS-04, Pauta 6.0.1). Where the process is not the shell (WSL's
-     * launcher: see ProcessCwd) the OS's answer would be the launcher's, so the directory the tab
-     * knows from the shell's own report is the answer; it is the fallback everywhere else.
+     * The directory of the shell {@code pid}, on the worker that starts the new one, on every OS
+     * alike (OS-04, Pauta 6.0.1): the OS, asked now, for most shells; the directory the tab knows
+     * from the shell's own report for PowerShell, whose cd does not move its process, and for WSL's
+     * launcher, whose directory is not the shell's. See ProcessCwd.inheritedDirectory.
      */
-    static String directoryOf(long pid, @Nullable String known, boolean osKnows) {
-        String fallback = known == null ? "" : known;
-        if (!osKnows) return fallback;
-        return com.termina.pty.ProcessCwd.of(pid).orElse(fallback);
+    static String directoryOf(long pid, @Nullable String known, com.termina.pty.ProcessCwd.Witness witness) {
+        return com.termina.pty.ProcessCwd.inheritedDirectory(
+                witness, known == null ? "" : known, () -> com.termina.pty.ProcessCwd.of(pid));
     }
 
     /**

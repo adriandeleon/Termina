@@ -75,6 +75,14 @@ is broken.
   title still takes precedence. `FxTerminalDisplay` keeps the two apart rather than resolving on
   arrival, because a program that sets a title and later clears it (vim, on exit) has to leave the
   directory showing again.
+- **PowerShell's `cd` does not move its process.** Set-Location changes the session's location;
+  the process's working directory stays wherever PowerShell started, on Windows and elsewhere. So
+  the OS, the witness for every other shell, is wrong about PowerShell after its first `cd`, and a
+  tab opened from it landed in the old folder (first seen on Windows 11, 2026-12-06). PowerShell is
+  given a prompt that reports its location (`pty.PowerShellPrompt`, as `-NoExit -EncodedCommand`),
+  and for PowerShell the report goes first (`ProcessCwd.Witness.SHELL_FIRST`). The witness is
+  decided from the command that was *started*: the default shell's options name no program, and
+  on Windows the default is PowerShell.
 - **The deb and rpm bundlers throw your icon away.** See `packaging/linux/NOTES.md` — `--icon`
   reaches the app image only, and the 0.1.0 packages shipped jpackage's generic Java icon as a
   result. Verify a built package, not the tree.

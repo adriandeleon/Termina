@@ -467,7 +467,12 @@ does for the cursor and the selection, with no hook to have it do the same for a
   system, so a shell inside `ssh` cannot claim the tab for another machine's path. A report fills in
   only where the OS has no answer, and only for a directory on this machine that exists: a WSL
   tab, whose process is `wsl.exe` and not the Linux shell (WSL's launchers are never asked), and a
-  tab the OS has not answered for.
+  tab the OS has not answered for. **PowerShell** is the other way round: its `cd` moves the session
+  and not the process, so its report comes first and the OS fills in only until there is one. An
+  interactive PowerShell (Windows PowerShell or PowerShell 7, discovered or configured, started with
+  nothing but switches like `-NoLogo` or `-NoProfile`) is started with a prompt that sends OSC 9;9
+  with its location, wrapped around whatever prompt its profile sets, which still sees `$?` and
+  `$LASTEXITCODE`. One started to run a command or a file gets nothing added.
 - **Notifications (OSC 9, OSC 777).** `printf '\e]777;notify;Build;done\a'` (urxvt's form, which
   foot, kitty and WezTerm read too) or `printf '\e]9;done\a'` (iTerm2's). The tab is marked with a
   magenta dot that outranks the bell's, and the message goes to the desktop unless you are looking
