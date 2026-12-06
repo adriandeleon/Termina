@@ -75,6 +75,14 @@ is broken.
   title still takes precedence. `FxTerminalDisplay` keeps the two apart rather than resolving on
   arrival, because a program that sets a title and later clears it (vim, on exit) has to leave the
   directory showing again.
+- **PowerShell's `cd` does not move its process.** Set-Location changes the session's location;
+  the process's working directory stays wherever PowerShell started, on Windows and elsewhere. So
+  the OS, the witness for every other shell, is wrong about PowerShell after its first `cd`, and a
+  tab opened from it landed in the old folder (first seen on Windows 11, 2026-12-06). PowerShell is
+  given a prompt that reports its location (`pty.PowerShellPrompt`, as `-NoExit -EncodedCommand`),
+  and for PowerShell the report goes first (`ProcessCwd.Witness.SHELL_FIRST`). The witness is
+  decided from the command that was *started*: the default shell's options name no program, and
+  on Windows the default is PowerShell.
 - **The deb and rpm bundlers throw your icon away.** See `packaging/linux/NOTES.md` — `--icon`
   reaches the app image only, and the 0.1.0 packages shipped jpackage's generic Java icon as a
   result. Verify a built package, not the tree.
@@ -190,6 +198,13 @@ is broken.
 - **jlink silently omits ServiceLoader-only modules.** The slf4j binding is reached only through
   `ServiceLoader`, so nothing `requires` it; the image built, launched, and dropped every log line
   until it was named in `<addModules>`.
+- **An extra launcher's "no shortcut" does not survive `--app-image`.** The image's `.jpackage.xml`
+  records a Windows launcher's shortcuts only when they are on, and an installer built from the image
+  gives every launcher the installer's own `--win-shortcut` and `--win-menu` (jpackage 25), so
+  `termina-cli.properties`' `win-shortcut=false` and `win-menu=false` were dropped and 0.17.0's MSI
+  put `termina-cli` on the desktop and in the Start menu. `--add-launcher` is refused beside
+  `--app-image`, so `build-installers.sh` writes `shortcut-hint` and `menu-hint` into the launcher's
+  entry before the MSI step: each child of an entry is read back as that launcher's parameter.
 - **pty4j's natives survive packaging by accident.** JPMS encapsulates resources whose directory
   maps to a valid package name. `resources/com/pty4j/native/…` does not, because `native` is a
   reserved word. JNA is covered by the same accident (a hyphen in `darwin-aarch64`). A rename

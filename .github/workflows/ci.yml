@@ -151,6 +151,14 @@ jobs:
           sudo apt-get install -y -qq fakeroot rpm binutils xvfb desktop-file-utils cpio appstream \
             debsig-verify
 
+      # jpackage builds an MSI through WiX. The same pinned version as release.yml's.
+      - name: Installer prerequisites (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          choco install wixtoolset --version 3.14.1.20250415 --no-progress -y
+          echo "C:\\Program Files (x86)\\WiX Toolset v3.14\\bin" >> "$GITHUB_PATH"
+
       - name: Package
         shell: bash
         env:
@@ -159,9 +167,10 @@ jobs:
           TERMINA_REQUIRE_AOT: '1'
         run: |
           set -euo pipefail
-          # Linux builds the installers too, because that is where their contents get checked. The
-          # other platforms only need to prove the app image builds.
-          if [ "${{ matrix.os }}" = "ubuntu-latest" ]; then
+          # Linux and Windows build the installers too, because that is where their contents get
+          # checked: 0.17.0's MSI was the first anything had looked inside, on release day. macOS
+          # only needs to prove the app image builds; its dmg is checked when the release signs it.
+          if [ "${{ matrix.os }}" != "macos-latest" ]; then
             ./mvnw -B --no-transfer-progress clean -Pdist -DskipTests -Dskip.installers=false package
           else
             ./mvnw -B --no-transfer-progress clean -Pdist -DskipTests package
@@ -222,6 +231,37 @@ jobs:
           out="$(target/dist/Termina/termina-cli.exe --version)"
           echo "$out"
           echo "$out" | grep -q '^Termina '
+
+      # The console launcher is for a terminal, so the MSI gives only Termina a shortcut. Its
+      # properties file says so, and jpackage loses that when it builds an installer from the image
+      # (docs/gotchas.md); 0.17.0 shipped with termina-cli on the desktop and in the Start menu.
+      # Read from the MSI's own Shortcut table, which is what the installer will create.
+      - name: Check the Windows installer's shortcuts
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $msi = Get-ChildItem target/installers/*.msi | Select-Object -First 1
+          $installer = New-Object -ComObject WindowsInstaller.Installer
+          $db = $installer.GetType().InvokeMember('OpenDatabase', 'InvokeMethod', $null, $installer, @($msi.FullName, 0))
+          $view = $db.GetType().InvokeMember('OpenView', 'InvokeMethod', $null, $db, @('SELECT `Name`, `Target` FROM `Shortcut`'))
+          $view.GetType().InvokeMember('Execute', 'InvokeMethod', $null, $view, $null)
+          $rows = @()
+          while ($record = $view.GetType().InvokeMember('Fetch', 'InvokeMethod', $null, $view, $null)) {
+            $rows += "$($record.GetType().InvokeMember('StringData', 'GetProperty', $null, $record, 1)) -> $($record.GetType().InvokeMember('StringData', 'GetProperty', $null, $record, 2))"
+          }
+          $rows | ForEach-Object { Write-Output "shortcut: $_" }
+          if ($rows.Count -eq 0) { Write-Output '::error::the MSI has no shortcuts at all'; exit 1 }
+          if ($rows -match 'termina-cli') { Write-Output '::error::the MSI gives termina-cli a shortcut'; exit 1 }
+
+      # The MSI, kept for a few days so a pull request's installer can be tried on a Windows machine
+      # before it is released.
+      - name: Keep the Windows installer
+        if: runner.os == 'Windows'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: installer-windows
+          path: target/installers/*.msi
+          retention-days: 5
 
       # The seal the macOS fix-up re-signs. An unquarantined launch, like the smoke test's, does not
       # check it; a downloaded copy does, and calls a broken one "damaged".

@@ -45,6 +45,32 @@ build() {
     fi
 }
 
+# An extra launcher's "no shortcut, no Start menu entry" does not survive the trip through the app
+# image (jpackage 25). The image's .jpackage.xml records a Windows launcher's shortcuts only when
+# they are on, and an installer built with --app-image then takes the installer's own --win-shortcut
+# and --win-menu for every launcher. 0.17.0's MSI put termina-cli on the desktop and in the Start
+# menu that way, beside Termina. Each launcher entry's child elements are read back as that
+# launcher's parameters, and shortcut-hint and menu-hint are the ones the Windows side consults
+# first, so writing them in carries the properties file's "false" through to the installer.
+carry_launcher_hints() {
+    local name="$1" props="$2" xml hints=""
+    xml="$(find "$image" -name .jpackage.xml -print -quit)"
+    [ -n "$xml" ] || { echo "::error::[installers] no .jpackage.xml in $image" >&2; return 1; }
+    grep -q '^win-shortcut=false' "$props" && hints+="<shortcut-hint>false</shortcut-hint>"
+    grep -q '^win-menu=false' "$props" && hints+="<menu-hint>false</menu-hint>"
+    [ -n "$hints" ] || return 0
+    grep -q "<add-launcher name=\"$name\"" "$xml" || {
+        # Named, not skipped: a launcher missing here is one that will get the shortcuts again.
+        echo "::error::[installers] $xml has no add-launcher named $name" >&2
+        return 1
+    }
+    # The entry is self-closing when the image recorded nothing else about it, and open otherwise.
+    sed -i -e "s|<add-launcher name=\"$name\"\([^>]*[^/]\)/>|<add-launcher name=\"$name\"\1>$hints</add-launcher>|" \
+           -e "/<add-launcher name=\"$name\"[^>]*[^/]>/{\\|$hints|!s|\(<add-launcher name=\"$name\"[^>]*[^/]>\)|\1$hints|}" "$xml"
+    grep -q "$hints" "$xml" || { echo "::error::[installers] could not mark $name in $xml" >&2; return 1; }
+    echo "[installers] $name: $hints"
+}
+
 # jpackage's deb installs /opt/termina and nothing else, and the rpm's spec is ours, so only the deb
 # needs this. GNOME Software and KDE Discover tie a listing to its package by asking the package
 # manager which package owns the metainfo file; one that a postinst copied into place belongs to
@@ -273,6 +299,7 @@ case "$(uname -s)" in
         build_appimage
         ;;
     *)
+        carry_launcher_hints termina-cli "$(dirname "$0")/../packaging/windows/termina-cli.properties"
         # A fixed upgrade UUID is what makes the next MSI replace this one rather than installing
         # beside it. Generated once and never changed; changing it strands every existing install.
         build msi \

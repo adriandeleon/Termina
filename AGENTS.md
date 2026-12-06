@@ -110,6 +110,7 @@ touching its area.
 - Nothing in the chrome may be focus-traversable.
 - Driving input in a capture run mostly goes *around* focus.
 - The shell will not tell you where it is, and often will not tell you anything.
+- PowerShell's `cd` does not move its process.
 - The deb and rpm bundlers throw your icon away.
 - The deb's dependencies are the build host's package names for whatever is in the image.
 - GNOME Software has two pages for a package, and only one reads the listing.
@@ -130,6 +131,7 @@ touching its area.
 - Asking for a row above the scrollback is an ERROR line, not an exception.
 - Hiding the tab strip needs min, pref *and* max height at zero.
 - jlink silently omits ServiceLoader-only modules.
+- An extra launcher's "no shortcut" does not survive `--app-image`.
 - pty4j's natives survive packaging by accident.
 - `wsl.exe --list --quiet` writes UTF-16LE.
 - A `StackPane` resizes a child up to its *maximum*, and an `HBox` reports an unbounded one.

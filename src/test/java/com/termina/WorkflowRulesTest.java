@@ -240,6 +240,27 @@ class WorkflowRulesTest {
                 "CI runs it on the Windows image");
     }
 
+    @Test
+    void theConsoleLauncherGetsNoShortcutsFromTheMsi() throws IOException {
+        // It is for a terminal, not a click. The properties file says so, but an installer built
+        // from the app image loses that and gives every launcher the MSI's --win-shortcut and
+        // --win-menu (jpackage 25); 0.17.0 put termina-cli on the desktop and in the Start menu.
+        String launcher = read(Path.of("packaging/windows/termina-cli.properties"));
+        assertTrue(launcher.lines().anyMatch("win-shortcut=false"::equals), launcher);
+        assertTrue(launcher.lines().anyMatch("win-menu=false"::equals), launcher);
+        String script = read(Path.of("scripts/build-installers.sh"));
+        int carry = script.indexOf("carry_launcher_hints termina-cli");
+        assertTrue(carry > 0, "the MSI step writes the launcher's hints into the image");
+        assertTrue(
+                script.indexOf("packaging/windows/termina-cli.properties", carry) > carry,
+                "read from the launcher's own properties file");
+        assertTrue(carry < script.indexOf("build msi"), "before the MSI is built from the image");
+        assertTrue(
+                script.contains("<shortcut-hint>false</shortcut-hint>")
+                        && script.contains("<menu-hint>false</menu-hint>"),
+                "under the names jpackage's Windows side reads");
+    }
+
     /**
      * PERF-17 (Pauta 6.0.1): the release build precompiles the stylesheets, every build first
      * removes the ones an earlier release build left, and CI asks the linked image for them.

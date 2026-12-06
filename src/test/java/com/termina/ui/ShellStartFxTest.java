@@ -71,7 +71,9 @@ class ShellStartFxTest {
                         return view != null
                                 && place.toString()
                                         .equals(TerminalWindow.directoryOf(
-                                                onFx(() -> view.getSession().pid()), "", true));
+                                                onFx(() -> view.getSession().pid()),
+                                                "",
+                                                com.termina.pty.ProcessCwd.Witness.OS));
                     } catch (Exception e) {
                         return false;
                     }

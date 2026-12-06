@@ -622,8 +622,11 @@ public final class TerminalView extends Region {
             com.termina.pty.LaunchOptions resolved =
                     directory == null ? options : options.withWorkingDirectory(directory.get());
             com.pty4j.PtyProcess process;
+            String executable;
             try {
-                process = com.termina.pty.ShellLauncher.start(startColumns, startRows, resolved);
+                List<String> command = com.termina.pty.ShellLauncher.launchCommand(resolved);
+                executable = command.isEmpty() ? "" : command.getFirst();
+                process = com.termina.pty.ShellLauncher.start(startColumns, startRows, resolved, command);
             } catch (IOException | RuntimeException e) {
                 IOException failure = e instanceof IOException io ? io : new IOException(e.getMessage(), e);
                 Platform.runLater(() -> {
@@ -642,6 +645,7 @@ public final class TerminalView extends Region {
                         return;
                     }
                     launchOptions = resolved;
+                    startedExecutable = executable;
                     attach(process, startColumns, startRows);
                     onStarted.run();
                 } finally {
@@ -705,16 +709,19 @@ public final class TerminalView extends Region {
         // *for* is a UI question. The term layer reports the shell's state; it does not decide what
         // a tab is called. On every platform, since the program half needs only ProcessHandle; the
         // watcher skips the directory where the OS cannot answer.
-        // The OS's answer is the tab's directory wherever it has one, and is not asked for at all
-        // where the process is not the shell (WSL's launcher); a shell's own report fills in
-        // there. See ProcessCwd.reportFillsIn.
-        boolean osKnows = com.termina.pty.ProcessCwd.osKnowsDirectoryOf(
-                launchOptions.hasCommand() ? launchOptions.command().getFirst() : launchOptions.shell());
-        osKnowsDirectory = osKnows;
+        // Who says where the shell is depends on the program: the OS for most shells, the shell's
+        // own report first for PowerShell (whose cd does not move its process), and only the report
+        // for WSL's launcher. Decided from what was started, since the default shell's options
+        // name no program. See ProcessCwd.Witness.
+        String started = !startedExecutable.isBlank()
+                ? startedExecutable
+                : launchOptions.hasCommand() ? launchOptions.command().getFirst() : launchOptions.shell();
+        com.termina.pty.ProcessCwd.Witness witness = com.termina.pty.ProcessCwd.witnessFor(started);
+        directoryWitness = witness;
         cwdWatch = CwdWatcher.watch(
                 session.pid(),
                 cwd -> {
-                    if (!osKnows) return;
+                    if (!com.termina.pty.ProcessCwd.osAnswerCounts(witness, shellReportedDirectory)) return;
                     osAnsweredDirectory = true;
                     display.setCwd(cwd);
                 },
@@ -3378,29 +3385,36 @@ public final class TerminalView extends Region {
         }
     }
 
-    /** Whether the OS's answer for this tab's process means anything: not for WSL's launcher. */
-    private volatile boolean osKnowsDirectory = true;
+    /** The program the worker started for this tab, blank until it has; see {@link #start}. */
+    private String startedExecutable = "";
+
+    /** Who says where this tab's shell is; see {@link com.termina.pty.ProcessCwd.Witness}. */
+    private volatile com.termina.pty.ProcessCwd.Witness directoryWitness = com.termina.pty.ProcessCwd.Witness.OS;
 
     /** Set once the OS has answered for this tab; a shell's report is then left alone. */
     private volatile boolean osAnsweredDirectory;
 
-    /** Whether the OS is the one to ask where this tab's shell is, as a new tab that inherits does. */
-    boolean osKnowsDirectory() {
-        return osKnowsDirectory;
+    /** Set once the shell has reported a directory this tab took. */
+    private volatile boolean shellReportedDirectory;
+
+    /** Who says where this tab's shell is, as a new tab that inherits from it asks. */
+    com.termina.pty.ProcessCwd.Witness directoryWitness() {
+        return directoryWitness;
     }
 
     /**
-     * Where the shell says it is — believed where the OS has no answer, on every OS alike.
+     * Where the shell says it is — believed where the OS has no answer, and first for PowerShell,
+     * on every OS alike.
      *
      * <p>{@code ProcessCwd} reads the shell's real directory, which a prompt cannot get wrong and
      * which every shell has whether or not it was set up to report one — and an OSC 7 from a shell
      * inside {@code ssh} would otherwise claim this tab for another machine's directory. A WSL
-     * tab's process is {@code wsl.exe}, whose directory is not the Linux shell's; there, and in a
-     * tab the OS has not answered for, the shell's own report is the directory. See {@link
-     * com.termina.pty.ProcessCwd#reportFillsIn}.
+     * tab's process is {@code wsl.exe}, whose directory is not the Linux shell's, and PowerShell's
+     * {@code cd} does not move its process; there, and in a tab the OS has not answered for, the
+     * shell's own report is the directory. See {@link com.termina.pty.ProcessCwd.Witness}.
      */
     private void onDirectoryReported(String payload) {
-        if (!com.termina.pty.ProcessCwd.reportFillsIn(osKnowsDirectory, osAnsweredDirectory)) return;
+        if (!com.termina.pty.ProcessCwd.reportFillsIn(directoryWitness, osAnsweredDirectory)) return;
         com.termina.term.OscSequences.localDirectory(
                         payload,
                         com.termina.link.LocalHost::isLocal,
@@ -3409,16 +3423,17 @@ public final class TerminalView extends Region {
     }
 
     private void reportedDirectory(String path) {
+        shellReportedDirectory = true;
         display.setCwd(path);
     }
 
     /**
      * The directory an OSC {@code 9;9} reports, ConEmu's form, which Windows shells set up for
      * Windows Terminal emit instead of OSC 7. Held to the same rules: a directory on this machine
-     * that exists, and only where the OS has no answer.
+     * that exists, and only where the OS is not the witness or has no answer.
      */
     private void onWindowsDirectoryReported(String path) {
-        if (!com.termina.pty.ProcessCwd.reportFillsIn(osKnowsDirectory, osAnsweredDirectory)) return;
+        if (!com.termina.pty.ProcessCwd.reportFillsIn(directoryWitness, osAnsweredDirectory)) return;
         // Not a share: asking whether \\host\share is a directory is a connection to the host
         // the sequence named, as for OSC 7.
         if (com.termina.link.LinkPaths.isUnc(path)) return;

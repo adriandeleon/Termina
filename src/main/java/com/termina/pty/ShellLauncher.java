@@ -323,10 +323,25 @@ public final class ShellLauncher {
     }
 
     public static PtyProcess start(int columns, int rows, LaunchOptions options) throws IOException {
+        return start(columns, rows, options, launchCommand(options));
+    }
+
+    /**
+     * What {@link #start(int, int, LaunchOptions)} runs for these options. Asks the disk, so not on
+     * the toolkit thread.
+     */
+    public static List<String> launchCommand(LaunchOptions options) {
         // An explicit command replaces the shell rather than running inside it: `termina -e vim`
         // should be vim, not a shell that happens to have started vim, so quitting it ends the
         // terminal the way every other terminal behaves.
         List<String> command = options.hasCommand() ? options.command() : shellCommand(options.shell(), true);
+        // PowerShell's cd does not move its process, so it is given a prompt that says where it is.
+        return PowerShellPrompt.withDirectoryReport(command);
+    }
+
+    /** Starts {@code command}, which {@link #launchCommand} gave for the same options. */
+    public static PtyProcess start(int columns, int rows, LaunchOptions options, List<String> command)
+            throws IOException {
         return new PtyProcessBuilder(command.toArray(String[]::new))
                 .setEnvironment(environment())
                 .setDirectory(workingDirectory(options.workingDirectory()))
