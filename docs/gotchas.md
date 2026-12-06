@@ -130,6 +130,12 @@ is broken.
   to the screen bar but leaves the node in the scene graph with its own padding — measured 8px of
   empty chrome above the terminal. Collapsed in CSS (`collapsed-menu-bar`) rather than hidden or
   unmanaged, so the registration that depends on it being live is untouched.
+- **Glass puts a separator at the end of a macOS menu, wherever it is asked to put one.** Its
+  native insert does `addItem:` for a separator and `insertItem:atIndex:` for anything else, while
+  its Java side records the separator at the position given. `MacAppMenu`'s separators under About
+  and Settings went under Quit, where macOS draws nothing, and the one-off count put Settings
+  between Hide and Hide Others (macOS 27, 2026-12-06). The separators are now made natively
+  (`MacMenuSeparators`), and Glass is asked only for the items, at native positions.
 - **One `CustomMenuItem` costs the whole screen menu bar.** `MenuBarSkin` walks every menu in the
   bar and, on finding one, declines `useSystemMenuBar` for all of them — AppKit draws those menus
   and cannot render a JavaFX node. It says so only as `Warning: MenuBar ignored property

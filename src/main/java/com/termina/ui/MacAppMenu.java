@@ -22,6 +22,12 @@ final class MacAppMenu {
 
     private static boolean installed;
 
+    /** The About item's title once it is in, so Settings can go under it. */
+    private static @org.jspecify.annotations.Nullable String aboutTitle;
+
+    /** The titles of the items this added, each of which wants a separator under it. */
+    private static final java.util.Set<String> OURS = new java.util.HashSet<>();
+
     private MacAppMenu() {}
 
     /**
@@ -31,6 +37,10 @@ final class MacAppMenu {
     static synchronized boolean addAbout(String title, Runnable action) {
         if (installed || !shouldInstall(com.termina.Os.name())) return false;
         installed = insert(0, title, action, "About") != null;
+        if (installed) {
+            aboutTitle = title;
+            separateOurs(title);
+        }
         return installed;
     }
 
@@ -48,9 +58,19 @@ final class MacAppMenu {
     static synchronized boolean addSettings(String title, Runnable action) {
         if (settingsItem != null) return true;
         if (!shouldInstall(com.termina.Os.name())) return false;
-        // Under About and its separator when they are in, else at the top.
-        settingsItem = insert(installed ? 2 : 0, title, action, "Settings");
+        // Under About and its separator when they are in, else at the top. Read from the native
+        // menu, whose positions are the ones Glass's insert lands at (see MacMenuSeparators).
+        String about = aboutTitle;
+        int at = about == null ? 0 : MacMenuSeparators.under(MacMenuSeparators.titles(), about);
+        settingsItem = insert(at, title, action, "Settings");
+        if (settingsItem != null) separateOurs(title);
         return settingsItem != null;
+    }
+
+    /** Records {@code title} as one of ours and puts a separator under each of ours that has none. */
+    private static void separateOurs(String title) {
+        OURS.add(title);
+        MacMenuSeparators.addUnder(java.util.Set.copyOf(OURS));
     }
 
     /** Writes the Settings item's title again: the bindings changed, and its chord is in its title. */
@@ -78,8 +98,10 @@ final class MacAppMenu {
 
     /**
      * Puts an item titled {@code title}, running {@code action} on the FX thread, at {@code index}
-     * of the application menu with a separator under it. Returns Glass's item, or null when it
-     * could not: no menu yet, or a launch without the flags the class comment names.
+     * of the application menu — a native position: Glass passes it straight to
+     * {@code insertItem:atIndex:}. No separator: Glass would put one under Quit whatever position it
+     * was given, so {@link MacMenuSeparators} makes them. Returns Glass's item, or null when it could
+     * not: no menu yet, or a launch without the flags the class comment names.
      */
     private static @org.jspecify.annotations.Nullable Object insert(
             int index, String title, Runnable action, String what) {
@@ -120,7 +142,6 @@ final class MacAppMenu {
             Class<?> menu = Class.forName("com.sun.glass.ui.Menu");
             Method insert = menu.getMethod("insert", menuItem, int.class);
             insert.invoke(appleMenu, item, index);
-            insert.invoke(appleMenu, menuItem.getField("Separator").get(null), index + 1);
             return item;
         } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
             System.getLogger(MacAppMenu.class.getName())
