@@ -689,16 +689,17 @@ bindings — and a settings file naming a theme this machine does not have falls
   already handles, and what each would cost, is in
   [docs/jediterm-capabilities.md](jediterm-capabilities.md); how other terminals compare is in
   [docs/competitive-landscape.md](competitive-landscape.md).
-- **Unrun on Windows and macOS:** the Windows directory read (the PEB walk is tested against a
-  made-up address space; the system calls have not run), the PowerShell toast, the `osascript`
-  notification and Option+drag blocks. PRIMARY and `notify-send` have not been tried on a machine
-  that has `wl-clipboard`, `xclip` or `libnotify-bin`; the `gdbus` route has.
+- **Unrun on Windows:** the PowerShell toast and the High Contrast switch. The directory read, the
+  MSI and the shells were run by hand on 2026-12-06, as were macOS's notifications and Option+drag
+  blocks ([the pass](device-pass-2026-12-06.md)). PRIMARY and `notify-send` have not been tried on
+  a machine that has `wl-clipboard`, `xclip` or `libnotify-bin`; the `gdbus` route has.
 - **Signing on Windows.** The macOS dmgs are signed and notarized and the Linux downloads are
   OpenPGP-signed (see [Installing](https://termina-project.dev/docs/installing/) in the user guide); the MSI is not signed — see
   [Known issues](#known-issues).
-- **Windows has not been run by a human.** CI builds and packages it on every commit, and pty4j
-  carries the ConPTY natives, but nobody has opened a window there. macOS and Linux are run; the
-  installers on all three have not been installed by anyone yet.
+- **Windows has had one pass by hand** (2026-12-06, Windows 11 in a VM): the MSI installed,
+  upgraded and uninstalled, shells ran on ConPTY, and new tabs opened in the shell's folder. What it
+  did not reach is in [`TODO.md`](../../TODO.md). CI builds the MSI on every commit and checks its
+  shortcuts.
 
 ## Command line
 

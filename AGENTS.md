@@ -184,17 +184,18 @@ touching its area.
 
 ## Not done
 
-Windows and Linux are **unrun** — including `-Pdist`. The Windows MSI is unsigned; the macOS dmgs
+Windows has had **one pass by hand** (2026-12-06; the MSI, ConPTY, the shells, the directory
+read), and Linux's `-Pdist` installers none. The Windows MSI is unsigned; the macOS dmgs
 are notarized and the Linux downloads OpenPGP-signed. Key bindings have no multi-key sequences; no images or ligatures. The open list is
 [`TODO.md`](TODO.md), kept in the same pull request as the change.
 
-**Windows' directory read (`pty.WindowsCwd`) has never run on Windows**, nor has the PowerShell
-toast; the PEB walk is tested against a made-up address space, and the offsets are the ones every
-process explorer uses, but the system calls around it are claims. The same for the macOS
-notification and Option+drag blocks.
+**Windows' directory read (`pty.WindowsCwd`) has run once, on Windows 11** (Command Prompt; for
+PowerShell the shell's own report goes first), and the PowerShell toast never has. macOS's
+notification and Option+drag blocks were run by hand the same day.
 
-**The shell profiles' Windows half has never run on Windows.** Every branch of it is driven in
-`ShellDiscoveryTest` with the filesystem and `wsl.exe` probes replaced, and the macOS half is
-device-tested, but "PowerShell 7 is found at that path" and "`wsl --list` answers in that shape" are
+**The shell profiles' Windows half has run on one machine**, which had Windows PowerShell,
+Command Prompt and (from winget, through its `WindowsApps` alias) PowerShell 7, and no WSL
+distribution or Git Bash. Every branch is driven in `ShellDiscoveryTest` with the filesystem and
+`wsl.exe` probes replaced, but "`wsl --list` answers in that shape" and Git Bash's path are still
 claims about a machine rather than about the code. Check it with
 `-Dtermina.captureProfiles=true`, which reports every entry and the command it runs.
