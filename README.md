@@ -32,7 +32,8 @@ The site's source is [adriandeleon/termina-website](https://github.com/adriandel
 Built to [Pauta (the adl desktop apps guidelines)](https://pauta-project.dev/), edition [6.2.0](https://pauta-project.dev/6.2.0/), [Pauta conformance: Core](https://termina-project.dev/docs/pauta/).
 
 Status: **early**. It is used on macOS and Linux. Windows is built, packaged and tested in CI on
-every commit, but nobody has opened a window there yet.
+every commit, and has had one pass by hand on Windows 11; what that pass did not reach is in
+[`TODO.md`](TODO.md).
 
 ## Highlights
 

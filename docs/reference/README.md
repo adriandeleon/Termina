@@ -21,5 +21,7 @@ and the guides in [`docs/`](../README.md). Read a guide first; come here for the
 
 - [pauta-audit-2026-11-06.md](pauta-audit-2026-11-06.md) — Termina against the Pauta 2.0.2
   guidelines, and what each branch since has addressed.
+- [device-pass-2026-12-06.md](device-pass-2026-12-06.md) — the first run by hand on Windows 11, and the
+  macOS items until then seen only headless: what worked, and what was fixed or left open.
 - Reviews: [2026-10-20](review-2026-10-20.md), [2026-10-27](review-2026-10-27.md),
   [2026-11-06](review-2026-11-06.md) — findings, and what was done about each.

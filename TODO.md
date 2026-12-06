@@ -27,15 +27,26 @@ Every optional rule (MAY) that applies is met.
 
 ## Never run
 
-- [ ] **Windows.** Nothing has run there: the installer, the ConPTY path, the directory read
-  (`pty.WindowsCwd`), the PowerShell toast, the shell discovery (PowerShell, Git Bash, WSL) and
-  the switch to the High Contrast theme when Windows' high-contrast mode comes on. The MSI is
-  unsigned.
-- [ ] **macOS:** the notification and Option+drag blocks, and what the Pauta 6.0.1 work added (the
-  greyed rows of the screen menu bar, the Doctor, and the Settings item of the application menu,
-  which is put there through the toolkit's own classes and has never been seen).
-- [ ] **The Doctor and the menus' reasons on a real desktop.** They have been seen in headless
-  captures and tests only.
+The first pass by hand was on 2026-12-06, on Windows 11 (x64, in a VM) and macOS 27 (Apple
+Silicon); what it reached is in [`docs/reference/device-pass-2026-12-06.md`](docs/reference/device-pass-2026-12-06.md).
+What it did not reach:
+
+- [ ] **Windows:** the PowerShell toast, the switch to the High Contrast theme when Windows'
+  high-contrast mode comes on, Git Bash and WSL in the shell discovery (the machine had neither),
+  HiDPI scaling, the menu bar in the title bar, and a second launch handing off to the first.
+  The MSI is unsigned.
+- [ ] **macOS:** the names `Termina.app` gives the application menu's Hide and Quit (the pass ran
+  from the `java` command, where they read "com.termina.App"), and the Doctor on a real desktop
+  (seen headless only).
+- [ ] **The Doctor and the menus' reasons on a real Linux desktop.** Seen in headless captures and
+  tests only.
+
+## Found by hand
+
+- [ ] **macOS 27: Settings is in the wrong place in the application menu.** It sits between Hide
+  and Hide Others, and neither separator `MacAppMenu` inserts under About and Settings appears;
+  the separator inserts seem to make no native item, so the index Settings goes in at is one too
+  far. Seen 2026-12-06.
 
 ## Terminal
 
