@@ -15,7 +15,7 @@ it did not reach is in [`TODO.md`](../../TODO.md), under "Never run".
 | Menu bar in the title bar | desktop, by eye | On by default, and drawn right. |
 | Toast (OSC 9) | desktop | Shown, as Windows PowerShell's, from a background tab in Command Prompt and in PowerShell 7, and from the focused tab once Termina is in the background. None while you are looking at the pane, as intended. |
 | High Contrast | desktop | Starting Termina with it on draws the high-contrast theme. The switch while running is unseen: this unactivated Windows sets the flag but switches nothing, not even its own windows. |
-| Git Bash | headless | Found by discovery (`"C:\Program Files\Git\bin\bash.exe" --login -i`). Draws its prompt and colours. **A split after `cd` opened in the home folder**; fixed in this change. |
+| Git Bash | headless | Found by discovery (`"C:\Program Files\Git\bin\bash.exe" --login -i`). Draws its prompt and colours. **A split after `cd` opened in the home folder**; fixed in #138, whose MSI opens it in the shell's folder, with Command Prompt and PowerShell unchanged. |
 | WSL | | Not installed; not tried. |
 
 **Git Bash and the folder.** Two things stood between a split and Git Bash's folder. Termina took
