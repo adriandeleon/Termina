@@ -9,6 +9,10 @@ moves for anything user-visible. Each entry opens with a bold one-line summary.
 
 ### Fixed
 
+- **A new tab or split from Git Bash opens where Git Bash is.** Termina took every `bash.exe` for
+  WSL's and waited for a report of the folder that Git Bash never sends, so after `cd` a split came
+  up in your home folder. It now asks Windows, and reads the bash that Git's launcher starts rather
+  than the launcher, whose folder never moves.
 - **On macOS, Settings is right under About in the Termina menu**, each with a line under it, as
   in every Mac app. It had landed between Hide and Hide Others, with no lines.
 - **A new tab or split from PowerShell opens where PowerShell is.** PowerShell's `cd` moves only

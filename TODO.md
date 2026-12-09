@@ -27,14 +27,15 @@ Every optional rule (MAY) that applies is met.
 
 ## Never run
 
-The first pass by hand was on 2026-12-06, on Windows 11 (x64, in a VM) and macOS 27 (Apple
-Silicon); what it reached is in [`docs/reference/device-pass-2026-12-06.md`](docs/reference/device-pass-2026-12-06.md).
-What it did not reach:
+The passes by hand were on 2026-12-06, on Windows 11 (x64, in a VM) and macOS 27 (Apple
+Silicon), and on 2026-12-08, on the same Windows machine; what they reached is in
+[`docs/reference/device-pass-2026-12-06.md`](docs/reference/device-pass-2026-12-06.md) and
+[`docs/reference/device-pass-2026-12-08.md`](docs/reference/device-pass-2026-12-08.md). What they did
+not reach:
 
-- [ ] **Windows:** the PowerShell toast, the switch to the High Contrast theme when Windows'
-  high-contrast mode comes on, Git Bash and WSL in the shell discovery (the machine had neither),
-  HiDPI scaling, the menu bar in the title bar, and a second launch handing off to the first.
-  The MSI is unsigned.
+- [ ] **Windows:** the switch to and from the High Contrast theme while Termina runs (the VM's
+  Windows would not switch; starting with it on draws the theme), WSL in the shell discovery (the
+  machine has none), scaling other than 200%, and an arm64 machine. The MSI is unsigned.
 - [ ] **macOS:** the names `Termina.app` gives the application menu's Hide and Quit (the pass ran
   from the `java` command, where they read "com.termina.App"), and the Doctor on a real desktop
   (seen headless only).
