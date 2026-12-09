@@ -153,4 +153,69 @@ class WindowsCwdTest {
         assertEquals(Witness.OS, ProcessCwd.witnessFor("/bin/bash"));
         assertEquals(Witness.OS, ProcessCwd.witnessFor(""));
     }
+
+    @Test
+    void gitBashIsAskedOfTheOsAndWslBashIsNot() {
+        // Seen on Windows 11, 2026-12-08: every bash.exe was taken for WSL's, so a split from Git
+        // Bash after cd opened in the home folder.
+        assertEquals(Witness.OS, ProcessCwd.witnessFor("C:\\Program Files\\Git\\bin\\bash.exe"));
+        assertEquals(Witness.OS, ProcessCwd.witnessFor("\"C:\\Program Files\\Git\\bin\\bash.exe\""));
+        assertEquals(Witness.OS, ProcessCwd.witnessFor("C:\\Users\\me\\AppData\\Local\\Programs\\Git\\bin\\bash.exe"));
+        assertEquals(Witness.OS, ProcessCwd.witnessFor("C:/msys64/usr/bin/bash.exe"));
+        assertEquals(Witness.SHELL, ProcessCwd.witnessFor("C:\\WINDOWS\\Sysnative\\bash.exe"));
+        assertEquals(Witness.SHELL, ProcessCwd.witnessFor("bash.exe"), "the search path finds System32's first");
+        assertTrue(ProcessCwd.isWslBash("c:/windows/system32/BASH.EXE"));
+        assertFalse(ProcessCwd.isWslBash("C:\\Program Files\\Git\\usr\\bin\\bash.exe"));
+    }
+
+    /** A process tree for {@link ProcessCwd#shellBehindLaunchers}: pid to executable, and to children. */
+    private static final class Tree {
+        final Map<Long, String> exe = new HashMap<>();
+        final Map<Long, java.util.List<Long>> kids = new HashMap<>();
+
+        Tree process(long pid, String executable, Long... children) {
+            exe.put(pid, executable);
+            kids.put(pid, java.util.List.of(children));
+            return this;
+        }
+
+        long shell(long pid) {
+            return ProcessCwd.shellBehindLaunchers(
+                    pid, p -> kids.getOrDefault(p, java.util.List.of()), p -> exe.getOrDefault(p, ""));
+        }
+    }
+
+    @Test
+    void gitBashsLauncherIsReadThroughToTheBashItStarts() {
+        // What Git for Windows starts, as seen on the VM: the launcher, a console host, the bash.
+        Tree tree = new Tree()
+                .process(10, "C:\\Program Files\\Git\\bin\\bash.exe", 11L, 12L)
+                .process(11, "C:\\WINDOWS\\system32\\conhost.exe")
+                .process(12, "C:\\Program Files\\Git\\usr\\bin\\bash.exe", 13L)
+                .process(13, "C:\\Program Files\\Git\\usr\\bin\\vim.exe");
+        assertEquals(12, tree.shell(10), "the bash, never the vim it runs");
+    }
+
+    @Test
+    void aShellThatIsNoLauncherIsReadItself() {
+        Tree tree = new Tree()
+                .process(20, "C:\\WINDOWS\\system32\\cmd.exe", 21L)
+                .process(21, "C:\\WINDOWS\\system32\\cmd.exe");
+        assertEquals(21, tree.shell(20), "cmd /c cmd: the inner one is where the typing goes");
+        assertEquals(
+                30,
+                new Tree()
+                        .process(30, "C:\\WINDOWS\\system32\\cmd.exe", 31L, 32L)
+                        .process(31, "C:\\WINDOWS\\system32\\cmd.exe")
+                        .process(32, "C:\\WINDOWS\\system32\\cmd.exe")
+                        .shell(30),
+                "two children: neither is the shell for certain");
+        assertEquals(
+                40,
+                new Tree()
+                        .process(40, "C:\\x\\pwsh.exe", 41L)
+                        .process(41, "C:\\x\\git.exe")
+                        .shell(40));
+        assertEquals(50, new Tree().process(50, "").shell(50), "unreadable: the process itself");
+    }
 }

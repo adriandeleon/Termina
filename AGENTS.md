@@ -111,6 +111,7 @@ touching its area.
 - Driving input in a capture run mostly goes *around* focus.
 - The shell will not tell you where it is, and often will not tell you anything.
 - PowerShell's `cd` does not move its process.
+- Git Bash's `bash.exe` is a launcher, and not WSL's.
 - The deb and rpm bundlers throw your icon away.
 - The deb's dependencies are the build host's package names for whatever is in the image.
 - GNOME Software has two pages for a package, and only one reads the listing.
@@ -185,18 +186,18 @@ touching its area.
 
 ## Not done
 
-Windows has had **one pass by hand** (2026-12-06; the MSI, ConPTY, the shells, the directory
-read), and Linux's `-Pdist` installers none. The Windows MSI is unsigned; the macOS dmgs
+Windows has had **two passes by hand** (2026-12-06 and 2026-12-08; the MSI, ConPTY, the shells,
+the directory read, the toast, single instance, 200% scaling), and Linux's `-Pdist` installers none. The Windows MSI is unsigned; the macOS dmgs
 are notarized and the Linux downloads OpenPGP-signed. Key bindings have no multi-key sequences; no images or ligatures. The open list is
 [`TODO.md`](TODO.md), kept in the same pull request as the change.
 
-**Windows' directory read (`pty.WindowsCwd`) has run once, on Windows 11** (Command Prompt; for
-PowerShell the shell's own report goes first), and the PowerShell toast never has. macOS's
-notification and Option+drag blocks were run by hand the same day.
+**Windows' directory read (`pty.WindowsCwd`) has run on Windows 11** (Command Prompt and Git
+Bash; for PowerShell the shell's own report goes first), and so has the PowerShell toast. macOS's
+notification and Option+drag blocks were run by hand on 2026-12-06.
 
 **The shell profiles' Windows half has run on one machine**, which had Windows PowerShell,
-Command Prompt and (from winget, through its `WindowsApps` alias) PowerShell 7, and no WSL
-distribution or Git Bash. Every branch is driven in `ShellDiscoveryTest` with the filesystem and
-`wsl.exe` probes replaced, but "`wsl --list` answers in that shape" and Git Bash's path are still
-claims about a machine rather than about the code. Check it with
+Command Prompt, (from winget, through its `WindowsApps` alias) PowerShell 7 and Git Bash, and no
+WSL distribution. Every branch is driven in `ShellDiscoveryTest` with the filesystem and `wsl.exe`
+probes replaced, but "`wsl --list` answers in that shape" is still a claim about a machine rather
+than about the code. Check it with
 `-Dtermina.captureProfiles=true`, which reports every entry and the command it runs.

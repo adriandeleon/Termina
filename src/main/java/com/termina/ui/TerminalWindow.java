@@ -1010,7 +1010,8 @@ public final class TerminalWindow {
      * The directory of the shell {@code pid}, on the worker that starts the new one, on every OS
      * alike (OS-04, Pauta 6.0.1): the OS, asked now, for most shells; the directory the tab knows
      * from the shell's own report for PowerShell, whose cd does not move its process, and for WSL's
-     * launcher, whose directory is not the shell's. See ProcessCwd.inheritedDirectory.
+     * launcher, whose directory is not the shell's. Git Bash is asked of the OS, through its
+     * launcher (ProcessCwd.shellBehindLaunchers). See ProcessCwd.inheritedDirectory.
      */
     static String directoryOf(long pid, @Nullable String known, com.termina.pty.ProcessCwd.Witness witness) {
         return com.termina.pty.ProcessCwd.inheritedDirectory(

@@ -112,10 +112,64 @@ public final class ProcessCwd {
     public static Witness witnessFor(String executable) {
         if (executable == null || executable.isBlank()) return Witness.OS;
         String name = fileName(executable);
-        if (name.equals("wsl.exe") || name.equals("wsl") || name.equals("wslhost.exe") || name.equals("bash.exe")) {
+        if (name.equals("wsl.exe") || name.equals("wsl") || name.equals("wslhost.exe") || isWslBash(executable)) {
             return Witness.SHELL;
         }
         return PowerShellPrompt.isPowerShell(executable) ? Witness.SHELL_FIRST : Witness.OS;
+    }
+
+    /**
+     * Whether {@code executable} is WSL's {@code bash.exe}: Windows' own, in {@code System32}, or a
+     * bare name, which the search path finds there first. Git for Windows' and MSYS2's bash are
+     * Windows processes whose {@code cd} moves them (the MSYS2 runtime keeps the Windows directory
+     * in step), so for them the OS can say.
+     */
+    static boolean isWslBash(String executable) {
+        String path = executable.strip().replace('/', '\\').toLowerCase(Locale.ROOT);
+        if (path.length() > 1 && path.startsWith("\"") && path.endsWith("\"")) {
+            path = path.substring(1, path.length() - 1);
+        }
+        if (!fileName(path).equals("bash.exe")) return false;
+        if (path.indexOf('\\') < 0) return true;
+        return path.contains("\\windows\\system32\\") || path.contains("\\windows\\sysnative\\");
+    }
+
+    /**
+     * The process whose directory is the shell's, from the one the PTY started: a launcher's
+     * child when it has one of the launcher's own name. Git for Windows' {@code bin\bash.exe} is
+     * such a launcher: it starts {@code usr\bin\bash.exe} and waits, and its own directory never
+     * moves. Followed only while the one child, a console host aside, has the launcher's file
+     * name, so a program the shell runs ({@code vim}, {@code git}) is never taken for it. Pure.
+     *
+     * @param pid the process the PTY started
+     * @param children a process's children
+     * @param executable a process's executable, blank when it cannot be read
+     */
+    static long shellBehindLaunchers(
+            long pid,
+            java.util.function.LongFunction<java.util.List<Long>> children,
+            java.util.function.LongFunction<String> executable) {
+        long at = pid;
+        for (int depth = 0; depth < 4; depth++) {
+            String own = fileName(executable.apply(at));
+            if (own.isEmpty()) return at;
+            java.util.List<Long> kids = children.apply(at).stream()
+                    .filter(kid -> !fileName(executable.apply(kid)).equals("conhost.exe"))
+                    .toList();
+            if (kids.size() != 1 || !fileName(executable.apply(kids.get(0))).equals(own)) return at;
+            at = kids.get(0);
+        }
+        return at;
+    }
+
+    private static java.util.List<Long> childrenOf(long pid) {
+        return ProcessHandle.of(pid)
+                .map(p -> p.children().map(ProcessHandle::pid).toList())
+                .orElse(java.util.List.of());
+    }
+
+    private static String executableOf(long pid) {
+        return ProcessHandle.of(pid).flatMap(p -> p.info().command()).orElse("");
     }
 
     /** The last element of a Windows or POSIX path, lower-cased. */
@@ -134,7 +188,8 @@ public final class ProcessCwd {
         try {
             if (LINUX) return linux(pid);
             if (MAC) return mac(pid);
-            if (WINDOWS) return WindowsCwd.of(pid);
+            if (WINDOWS)
+                return WindowsCwd.of(shellBehindLaunchers(pid, ProcessCwd::childrenOf, ProcessCwd::executableOf));
         } catch (Throwable t) {
             // Includes UnsatisfiedLinkError from the macOS path on a system that has moved libproc.
             // A terminal that cannot read a cwd shows a less useful title; it does not fail.
