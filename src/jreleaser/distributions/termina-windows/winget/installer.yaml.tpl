@@ -1,5 +1,5 @@
 # {{jreleaserCreationStamp}}
-# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.9.0.schema.json
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.28.0.schema.json
 
 # Hand-written rather than JReleaser's stock template, which emitted empty Scope, InstallModes and
 # UpgradeBehavior keys — empty is not the same as absent to the schema validator.
@@ -20,4 +20,4 @@ Installers:
     InstallerSha256: {{distributionChecksumSha256}}
     ProductCode: '{{wingetProductCode}}'
 ManifestType: installer
-ManifestVersion: 1.9.0
+ManifestVersion: 1.28.0
