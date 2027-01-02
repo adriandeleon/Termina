@@ -7,6 +7,7 @@ PackageLocale: {{wingetPackageLocale}}
 Publisher: {{wingetPackagePublisher}}
 PublisherUrl: {{wingetPublisherUrl}}
 PublisherSupportUrl: {{wingetPublisherSupportUrl}}
+PrivacyUrl: https://termina-project.dev/features/private/
 Author: {{wingetAuthor}}
 PackageName: {{wingetPackageName}}
 PackageUrl: {{wingetPackageUrl}}
